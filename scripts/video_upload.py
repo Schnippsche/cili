@@ -428,7 +428,9 @@ def download_and_upload(
                 break
             except Exception as exc:
                 last_exc = exc
-                print(f"  Versuch {i} ({label}) fehlgeschlagen: {exc.__class__.__name__}",
+                # Fehlertext mit ausgeben: sonst bleibt nur der Grund des letzten
+                # Versuchs sichtbar (über sys.exit), die vorherigen gehen verloren.
+                print(f"  Versuch {i} ({label}) fehlgeschlagen: {exc.__class__.__name__}: {exc}",
                       flush=True)
         if last_exc is not None:
             raise last_exc
