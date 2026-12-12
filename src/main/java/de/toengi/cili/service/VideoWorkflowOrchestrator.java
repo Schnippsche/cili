@@ -122,7 +122,8 @@ public class VideoWorkflowOrchestrator implements JobDispatcher {
             if (analysis.requiresProcessing()) {
                 ProcessingJob next = jobService.createJob(job.getResourceId(),
                         ProcessingJobType.VIDEO_TRANSCODE, job.getId(),
-                        toJson(Map.of("skipWhisper", skipWhisper)));
+                        toJson(Map.of("skipWhisper", skipWhisper,
+                                VideoTranscodeService.MODE_PARAM, analysis.action().name())));
                 dispatch(next);
             } else if (!skipWhisper) {
                 ProcessingJob wavJob = jobService.createJob(job.getResourceId(),

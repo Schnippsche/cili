@@ -5,6 +5,9 @@ import {getEffectivePermissions} from '../../api/folders';
 import SubtitleSection from './SubtitleSection';
 import TranslationSection from './TranslationSection';
 import SubtitleUploadSection from './SubtitleUploadSection';
+import VideoReprocessSection from './VideoReprocessSection';
+import {useSelector} from 'react-redux';
+import type {RootState} from '../../store/store';
 
 interface Props {
   resource: ResourceDto;
@@ -21,6 +24,7 @@ export default function SubtitlePanel({resource, open, onClose}: Readonly<Props>
   const canManageSubtitles = perms?.permissions.includes('MANAGE_SUBTITLES') ?? false;
   const canTranslateSubtitles = perms?.permissions.includes('TRANSLATE_SUBTITLES') ?? false;
   const canDownload = perms?.permissions.includes('DOWNLOAD') ?? false;
+  const isAdmin = useSelector((s: RootState) => s.auth.user?.role === 'ADMIN');
 
   return (
       <Drawer anchor="right" open={open} onClose={onClose}
@@ -35,6 +39,8 @@ export default function SubtitlePanel({resource, open, onClose}: Readonly<Props>
         <TranslationSection resourceId={resource.id} canTranslateSubtitles={canTranslateSubtitles}
                             readonly={!canTranslateSubtitles}/>
         {canManageSubtitles && <SubtitleUploadSection resourceId={resource.id}/>}
+        {isAdmin && resource.mimeType?.startsWith('video/') &&
+            <VideoReprocessSection resourceId={resource.id}/>}
       </Drawer>
   );
 }

@@ -115,4 +115,51 @@ class VideoTranscodeServiceTest {
 
         Files.deleteIfExists(fakeInput);
     }
+
+    @Test
+    void execute_remuxMode_usesStreamCopyAndFixesMimeAndExtension() throws Exception {
+        Resource resource = Resource.builder().id(2L).storedName("mkv-uuid")
+                .originalName("Sell it like a queen - Tag 2.mkv")
+                .mimeType("video/x-matroska").build();
+        when(resourceRepo.findById(2L)).thenReturn(Optional.of(resource));
+        Path fakeInput = Files.createTempFile("input", ".mkv");
+        when(storageService.resolveLocalPath("mkv-uuid")).thenReturn(Optional.of(fakeInput));
+
+        Path tempDir = Files.createTempDirectory("cili-ffmpeg");
+        ffmpegConfig.setTempDir(tempDir.toString());
+
+        List<List<String>> captured = new java.util.ArrayList<>();
+        when(commandRunner.run(anyList())).thenAnswer(inv -> {
+            List<String> cmd = inv.getArgument(0);
+            captured.add(cmd);
+            Files.writeString(Path.of(cmd.get(cmd.size() - 1)), "fake-mp4");
+            return 0;
+        });
+        when(storageService.resolveStoragePath(anyString()))
+                .thenAnswer(inv -> tempDir.resolve(inv.<String>getArgument(0) + "-final"));
+
+        ProcessingJob job = ProcessingJob.builder().id(2L).resourceId(2L)
+                .attempts(0).maxAttempts(3)
+                .result("{\"skipWhisper\":true,\"mode\":\"REMUX\"}").build();
+
+        service.execute(job);
+
+        assertThat(captured).hasSize(1);
+        List<String> cmd = captured.getFirst();
+        assertThat(cmd).containsSequence("-c", "copy");
+        assertThat(cmd).doesNotContain("-vcodec", "-crf");
+        verify(resourceRepo).save(argThat(r ->
+                "video/mp4".equals(r.getMimeType())
+                        && "Sell it like a queen - Tag 2.mp4".equals(r.getOriginalName())));
+        verify(jobService).markDone(eq(job), anyString());
+
+        Files.deleteIfExists(fakeInput);
+    }
+
+    @Test
+    void withMp4Extension_replacesOrAppendsExtension() {
+        assertThat(VideoTranscodeService.withMp4Extension("a.b.mkv")).isEqualTo("a.b.mp4");
+        assertThat(VideoTranscodeService.withMp4Extension("clip.MP4")).isEqualTo("clip.mp4");
+        assertThat(VideoTranscodeService.withMp4Extension("noext")).isEqualTo("noext.mp4");
+    }
 }

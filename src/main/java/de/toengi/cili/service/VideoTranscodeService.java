@@ -35,10 +35,16 @@ public class VideoTranscodeService {
     private final FileStorageConfig storageConfig;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** Job-Parameter: "TRANSCODE" (Default) oder "REMUX" (verlustfrei nach MP4 umpacken). */
+    public static final String MODE_PARAM = "mode";
+    static final String MP4_MIME = "video/mp4";
+
     public void execute(ProcessingJob job) {
+        // Modus vor markRunning/markDone lesen — markDone überschreibt job.result
+        boolean remux = isRemux(job);
         jobService.markRunning(job, "transcode:" + Thread.currentThread().getName());
         try {
-            doTranscode(job);
+            doTranscode(job, remux);
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
             jobService.markFailed(job, "Interrupted");
@@ -48,7 +54,17 @@ public class VideoTranscodeService {
         }
     }
 
-    private void doTranscode(ProcessingJob job) throws IOException, InterruptedException {
+    private boolean isRemux(ProcessingJob job) {
+        try {
+            String result = job.getResult();
+            if (result == null || result.isBlank()) return false;
+            return "REMUX".equals(objectMapper.readTree(result).path(MODE_PARAM).asText(""));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void doTranscode(ProcessingJob job, boolean remux) throws IOException, InterruptedException {
         Resource resource = resourceRepository.findById(job.getResourceId())
                 .orElseThrow(() -> new IllegalStateException("Resource not found: " + job.getResourceId()));
 
@@ -61,13 +77,15 @@ public class VideoTranscodeService {
         String newUuid = UUID.randomUUID().toString();
         Path outputPath = tempDir.resolve(newUuid + ".mp4");
 
-        List<String> cmd = buildFfmpegCommand(inputPath, outputPath, ffmpegConfig);
-        log.info("Starting transcode for resource {}: {}", job.getResourceId(), cmd);
+        List<String> cmd = remux
+                ? buildRemuxCommand(inputPath, outputPath)
+                : buildFfmpegCommand(inputPath, outputPath, ffmpegConfig);
+        log.info("Starting {} for resource {}: {}", remux ? "remux" : "transcode", job.getResourceId(), cmd);
 
         int rc = commandRunner.run(cmd);
         if (rc != 0 || !Files.exists(outputPath) || Files.size(outputPath) == 0) {
             Files.deleteIfExists(outputPath);
-            throw new IOException("FFmpeg transcode failed with exit code " + rc);
+            throw new IOException("FFmpeg " + (remux ? "remux" : "transcode") + " failed with exit code " + rc);
         }
 
         Path finalPath = storageService.resolveStoragePath(newUuid);
@@ -77,6 +95,10 @@ public class VideoTranscodeService {
         String originalStoredName = resource.getStoredName();
         resource.setStoredName(newUuid);
         resource.setSize(Files.size(finalPath));
+        // Ausgabe ist immer MP4 — Mime-Typ und Dateiendung angleichen, sonst bekommt der
+        // Download eine ".mkv", die in Wahrheit MP4 ist.
+        resource.setMimeType(MP4_MIME);
+        resource.setOriginalName(withMp4Extension(resource.getOriginalName()));
         resourceRepository.save(resource);
 
         try {
@@ -91,6 +113,32 @@ public class VideoTranscodeService {
         String resultJson = objectMapper.writeValueAsString(
                 Map.of("newStoredName", newUuid, "originalStoredName", originalStoredName));
         jobService.markDone(job, resultJson);
+    }
+
+    /**
+     * Verlustfreies Umpacken nach MP4: erster Video- und (falls vorhanden) erster Audio-Stream,
+     * keine Untertitel-/Daten-/Attachment-Streams (MKV-Untertitel wie ASS/PGS passen nicht in MP4
+     * und sind beim Upload bereits als SubtitleTrack extrahiert).
+     */
+    List<String> buildRemuxCommand(Path input, Path output) {
+        return new ArrayList<>(List.of(
+                storageConfig.getFfmpegPath(),
+                "-y",
+                "-i", input.toString(),
+                "-map", "0:v:0",
+                "-map", "0:a:0?",
+                "-c", "copy",
+                "-sn", "-dn",
+                "-movflags", "+faststart",
+                output.toString()
+        ));
+    }
+
+    static String withMp4Extension(String name) {
+        if (name == null || name.isBlank()) return name;
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        return base + ".mp4";
     }
 
     List<String> buildFfmpegCommand(Path input, Path output, FfmpegTranscodeConfig cfg) {

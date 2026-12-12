@@ -43,17 +43,14 @@ public class StreamService {
         FileSystemResource fileResource = new FileSystemResource(path);
         long contentLength = fileResource.contentLength();
 
-        List<HttpRange> ranges = headers.getRange();
-        ResourceRegion region;
-        HttpStatus status;
-
         if (contentLength <= 0) {
             return ResponseEntity.noContent()
                     .header(HttpHeaders.ACCEPT_RANGES, BYTES)
                     .build();
         }
 
-        return getResourceRegionResponseEntity(resource, fileResource, contentLength, ranges);
+        return getResourceRegionResponseEntity(resource, fileResource, contentLength,
+                headers.getRange(), headers.getFirst(HttpHeaders.RANGE));
     }
 
     @Transactional(readOnly = true)
@@ -74,22 +71,28 @@ public class StreamService {
                     .build();
         }
 
-        List<HttpRange> ranges = headers.getRange();
-        ResourceRegion region;
-        HttpStatus status;
-
-        return getResourceRegionResponseEntity(resource, fileResource, contentLength, ranges);
+        return getResourceRegionResponseEntity(resource, fileResource, contentLength,
+                headers.getRange(), headers.getFirst(HttpHeaders.RANGE));
     }
 
-    private ResponseEntity<ResourceRegion> getResourceRegionResponseEntity(Resource resource, FileSystemResource fileResource, long contentLength, List<HttpRange> ranges) {
+    private ResponseEntity<ResourceRegion> getResourceRegionResponseEntity(Resource resource, FileSystemResource fileResource,
+                                                                           long contentLength, List<HttpRange> ranges,
+                                                                           String rawRangeHeader) {
         ResourceRegion region;
         HttpStatus status;
         if (ranges.isEmpty()) {
-            long chunkSize = Math.min(MAX_CHUNK, contentLength);
-            region = new ResourceRegion(fileResource, 0, chunkSize);
+            // 200 muss den vollständigen Inhalt liefern — eine gekürzte 200-Antwort lässt Player
+            // glauben, die Datei sei nur so lang wie der gelieferte Ausschnitt.
+            region = new ResourceRegion(fileResource, 0, contentLength);
             status = HttpStatus.OK;
         } else {
             region = ranges.getFirst().toResourceRegion(fileResource);
+            if (isOpenEndedRange(rawRangeHeader) && region.getCount() > MAX_CHUNK) {
+                // Offene Ranges ("bytes=N-") in Häppchen beantworten: sonst hängt eine einzige
+                // Antwort über die gesamte Datei, die mobile Browser nach Pufferfüllung nicht mehr
+                // lesen — Proxies (NPM/Cloudflare) schließen die stillstehende Verbindung dann.
+                region = new ResourceRegion(fileResource, region.getPosition(), MAX_CHUNK);
+            }
             status = HttpStatus.PARTIAL_CONTENT;
         }
 
@@ -103,5 +106,10 @@ public class StreamService {
                 .header(HttpHeaders.ACCEPT_RANGES, BYTES)
                 .header("X-Content-Type-Options", "nosniff")
                 .body(region);
+    }
+
+    /** true für eine einzelne Range der Form "bytes=N-" (ohne Endangabe). */
+    static boolean isOpenEndedRange(String rawRangeHeader) {
+        return rawRangeHeader != null && rawRangeHeader.trim().matches("(?i)bytes=\\s*\\d+\\s*-");
     }
 }

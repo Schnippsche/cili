@@ -77,13 +77,14 @@ public class VideoAnalysisService {
 
         long bitrate = root.path("format").path("bit_rate").asLong(0);
         double duration = root.path("format").path("duration").asDouble(0);
-        TranscodeAction action = decideAction(height, videoCodec, audioCodec, audioProfile, cfg);
+        String formatName = root.path("format").path("format_name").asText("");
+        TranscodeAction action = decideAction(height, videoCodec, audioCodec, audioProfile, formatName, cfg);
         return new VideoAnalysisResult(width, height, videoCodec, audioCodec, bitrate, duration, action);
     }
 
     private TranscodeAction decideAction(int height, String videoCodec,
                                           String audioCodec, String audioProfile,
-                                          FfmpegTranscodeConfig cfg) {
+                                          String formatName, FfmpegTranscodeConfig cfg) {
         boolean needsScale = height > cfg.getTargetHeight();
         boolean needsVideoTranscode = !WEB_VIDEO_CODECS.contains(videoCodec);
         boolean needsAudioTranscode = !WEB_AUDIO_CODECS.contains(audioCodec)
@@ -92,7 +93,21 @@ public class VideoAnalysisService {
         if (needsScale || needsVideoTranscode || needsAudioTranscode) {
             return TranscodeAction.TRANSCODE;
         }
+        if (needsRemux(formatName)) {
+            return TranscodeAction.REMUX;
+        }
         return TranscodeAction.SKIP;
+    }
+
+    /**
+     * Codecs passen, aber der Container ist nicht MP4/MOV (z. B. MKV): Mobile Browser (Safari,
+     * Chrome auf Android) spielen Matroska nicht oder nur unzuverlässig — verlustfrei umpacken.
+     * ffprobe meldet MP4/MOV als "mov,mp4,m4a,3gp,3g2,mj2". Unbekanntes Format → nicht anfassen.
+     */
+    static boolean needsRemux(String formatName) {
+        if (formatName == null || formatName.isBlank()) return false;
+        String f = formatName.toLowerCase();
+        return !(f.contains("mp4") || f.contains("mov"));
     }
 
     private String runFfprobe(Path input) throws IOException, InterruptedException {

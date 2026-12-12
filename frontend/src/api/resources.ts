@@ -135,6 +135,10 @@ export async function retranscribeResource(resourceId: number): Promise<void> {
   await axiosClient.post(`/resources/${resourceId}/retranscribe`);
 }
 
+export async function reprocessVideo(resourceId: number): Promise<void> {
+  await axiosClient.post(`/admin/resources/${resourceId}/reprocess-video`);
+}
+
 export async function hasActiveTranscriptionJob(resourceId: number): Promise<boolean> {
   const {data} = await axiosClient.get<boolean>(`/resources/${resourceId}/transcription-jobs/active`);
   return data;

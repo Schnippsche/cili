@@ -118,6 +118,55 @@ class VideoAnalysisServiceTest {
     }
 
     @Test
+    void analyze_720pH264AacInMkv_recommendsRemux() throws Exception {
+        String ffprobeJson = """
+            {
+              "streams": [
+                {"codec_type":"video","codec_name":"h264","width":1280,"height":720},
+                {"codec_type":"audio","codec_name":"aac","profile":"LC"}
+              ],
+              "format": {"format_name":"matroska,webm","bit_rate":"1506648","duration":"8584.17"}
+            }""";
+
+        VideoAnalysisResult result = service.parseAnalysisOutput(ffprobeJson, ffmpegConfig);
+
+        assertThat(result.action()).isEqualTo(TranscodeAction.REMUX);
+        assertThat(result.requiresProcessing()).isTrue();
+    }
+
+    @Test
+    void analyze_720pH264AacInMp4_recommendsSkip() throws Exception {
+        String ffprobeJson = """
+            {
+              "streams": [
+                {"codec_type":"video","codec_name":"h264","width":1280,"height":720},
+                {"codec_type":"audio","codec_name":"aac","profile":"LC"}
+              ],
+              "format": {"format_name":"mov,mp4,m4a,3gp,3g2,mj2","bit_rate":"1500000","duration":"60.0"}
+            }""";
+
+        VideoAnalysisResult result = service.parseAnalysisOutput(ffprobeJson, ffmpegConfig);
+
+        assertThat(result.action()).isEqualTo(TranscodeAction.SKIP);
+    }
+
+    @Test
+    void analyze_1080pH264InMkv_prefersTranscodeOverRemux() throws Exception {
+        String ffprobeJson = """
+            {
+              "streams": [
+                {"codec_type":"video","codec_name":"h264","width":1920,"height":1080},
+                {"codec_type":"audio","codec_name":"aac"}
+              ],
+              "format": {"format_name":"matroska,webm","bit_rate":"5000000","duration":"60.0"}
+            }""";
+
+        VideoAnalysisResult result = service.parseAnalysisOutput(ffprobeJson, ffmpegConfig);
+
+        assertThat(result.action()).isEqualTo(TranscodeAction.TRANSCODE);
+    }
+
+    @Test
     void analyze_720pH264_aacLcAudio_recommendsSkip() throws Exception {
         String ffprobeJson = """
             {
