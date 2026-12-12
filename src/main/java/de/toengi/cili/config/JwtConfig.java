@@ -17,6 +17,8 @@ public class JwtConfig {
     private String secret;
     private long accessTokenExpiry = 900_000L;
     private long refreshTokenExpiry = 604_800_000L;
+    /** Gültigkeit der ressourcengebundenen Media-Tokens für &lt;video&gt;-URLs (Default 12 h). */
+    private long mediaTokenExpiry = 43_200_000L;
 
     private SecretKey secretKey;
 

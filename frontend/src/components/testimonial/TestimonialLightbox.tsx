@@ -7,6 +7,7 @@ import type {TestimonialAttachmentDto} from '../../types/api';
 import {getStreamUrl, getSubtitleUrl, getThumbnailUrl} from '../../api/resources';
 import {useAuthenticatedUrl} from '../../hooks/useAuthenticatedUrl';
 import {useSubtitleTracks} from '../../hooks/useResources';
+import {useMediaToken} from '../../hooks/useMediaToken';
 import VideoPlayer from '../viewer/VideoPlayer';
 
 interface Props {
@@ -29,16 +30,17 @@ export default function TestimonialLightbox({images, index, onClose, onNavigate}
   // Direct browser-native URL (token as query param) — needed so <video>/<audio> can issue
   // Range requests themselves; going through axiosClient (useAuthenticatedUrl) would load the
   // whole file into a single blob and break seeking, like FolderPage.tsx does it.
-  const streamUrl = current && (isVideo || isAudio) ? getStreamUrl(current.id) : null;
+  // Ressourcengebundener 12-h-Media-Token statt des 15-min-Access-Tokens (siehe useMediaToken).
+  const mediaId = current && (isVideo || isAudio) ? current.id : null;
+  const {data: mediaToken} = useMediaToken(mediaId);
+  const streamUrl = mediaId && mediaToken ? getStreamUrl(mediaId, mediaToken) : null;
 
-  const {data: subtitleTracks = []} = useSubtitleTracks(
-      current && (isVideo || isAudio) ? current.id : null
-  );
+  const {data: subtitleTracks = []} = useSubtitleTracks(mediaId);
   const subtitles = useMemo(() => subtitleTracks.map(t => ({
-    src: getSubtitleUrl(t.resourceId, t.id),
+    src: getSubtitleUrl(t.resourceId, t.id, mediaToken),
     label: t.label ?? t.languageCode,
     language: t.languageCode,
-  })), [subtitleTracks]);
+  })), [subtitleTracks, mediaToken]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

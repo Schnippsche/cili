@@ -1,5 +1,6 @@
 package de.toengi.cili.security;
 
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,6 +15,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Component
@@ -23,7 +25,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     // ?token= is only accepted for GET requests to binary-delivery endpoints where
     // Authorization headers cannot be set (video player, PDF viewer, subtitle tracks, downloads).
     private static final Pattern MEDIA_DELIVERY_PATH =
-            Pattern.compile("/api/resources/\\d+/(stream|preview|download|subtitles/\\d+(/download)?)$");
+            Pattern.compile("/api/resources/(\\d+)/(stream|preview|download|subtitles/\\d+(/download)?)$");
 
     private final JwtTokenProvider tokenProvider;
     private final UserDetailsServiceImpl userDetailsService;
@@ -34,10 +36,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain chain)
             throws ServletException, IOException {
 
-        String token = extractToken(request);
+        String username = resolveUsername(request);
 
-        if (StringUtils.hasText(token) && tokenProvider.isTokenValid(token)) {
-            String username = tokenProvider.getUsernameFromToken(token);
+        if (username != null) {
             var userDetails = userDetailsService.loadUserByUsername(username);
 
             var auth = new UsernamePasswordAuthenticationToken(
@@ -49,18 +50,34 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private String extractToken(HttpServletRequest request) {
+    /**
+     * Ermittelt den Benutzer aus Bearer-Header oder (nur für Medien-GETs) aus ?token=.
+     * Media-Tokens gelten ausschließlich als ?token= für die Resource, für die sie ausgestellt
+     * wurden; als Bearer oder für andere Pfade/Resources werden sie ignoriert.
+     */
+    private String resolveUsername(HttpServletRequest request) {
         String bearer = request.getHeader("Authorization");
         if (StringUtils.hasText(bearer) && bearer.startsWith("Bearer ")) {
-            return bearer.substring(7);
+            Claims claims = tokenProvider.parseValidClaims(bearer.substring(7));
+            return claims != null && !JwtTokenProvider.isMediaToken(claims) ? claims.getSubject() : null;
         }
-        if ("GET".equalsIgnoreCase(request.getMethod())
-                && MEDIA_DELIVERY_PATH.matcher(request.getServletPath()).matches()) {
-            String queryToken = request.getParameter("token");
-            if (StringUtils.hasText(queryToken)) {
-                return queryToken;
-            }
+        if (!"GET".equalsIgnoreCase(request.getMethod())) {
+            return null;
         }
-        return null;
+        Matcher m = MEDIA_DELIVERY_PATH.matcher(request.getServletPath());
+        String queryToken = request.getParameter("token");
+        if (!m.matches() || !StringUtils.hasText(queryToken)) {
+            return null;
+        }
+        Claims claims = tokenProvider.parseValidClaims(queryToken);
+        if (claims == null) {
+            return null;
+        }
+        if (JwtTokenProvider.isMediaToken(claims)) {
+            long pathResourceId = Long.parseLong(m.group(1));
+            Long tokenResourceId = JwtTokenProvider.mediaResourceId(claims);
+            return tokenResourceId != null && tokenResourceId == pathResourceId ? claims.getSubject() : null;
+        }
+        return claims.getSubject();
     }
 }

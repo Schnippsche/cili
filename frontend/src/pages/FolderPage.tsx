@@ -43,6 +43,7 @@ import {useSelector} from 'react-redux';
 import {useQueryClient} from '@tanstack/react-query';
 import type {RootState} from '../store/store';
 import type Player from 'video.js/dist/types/player';
+import {useMediaToken} from '../hooks/useMediaToken';
 
 export default function FolderPage() {
   const {folderId} = useParams<{ folderId: string }>();
@@ -50,7 +51,6 @@ export default function FolderPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const user = useSelector((s: RootState) => s.auth.user);
-  const accessToken = useSelector((s: RootState) => s.auth.accessToken);
   const isAdmin = user?.role === 'ADMIN';
   const qc = useQueryClient();
 
@@ -117,18 +117,21 @@ export default function FolderPage() {
 
   const images = resources.filter(r => r.mimeType.startsWith('image/'));
 
-  const {data: subtitleTracks = []} = useSubtitleTracks((viewType === 'video' || viewType === 'audio') && viewId ? viewId : null);
+  const isMediaView = (viewType === 'video' || viewType === 'audio') && !!viewId;
+  const {data: subtitleTracks = []} = useSubtitleTracks(isMediaView ? viewId : null);
+  // Ressourcengebundener 12-h-Token: bleibt während der Wiedergabe stabil, damit Range-Anfragen
+  // nicht nach Ablauf des 15-min-Access-Tokens mit 401 scheitern und der Player nicht bei jedem
+  // Token-Refresh neu startet.
+  const {data: mediaToken} = useMediaToken(isMediaView ? viewId : null);
   const subtitles = useMemo(() => subtitleTracks.map(t => ({
-    src: getSubtitleUrl(t.resourceId, t.id),
+    src: getSubtitleUrl(t.resourceId, t.id, mediaToken),
     label: t.label ?? t.languageCode,
     language: t.languageCode,
-  })), [subtitleTracks]);
+  })), [subtitleTracks, mediaToken]);
 
-  // Neu berechnen wenn das Token nach einem Refresh wechselt (verhindert den "media could not be loaded"-Fehler)
   const streamUrl = useMemo(
-      () => viewId ? getStreamUrl(viewId) : null,
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [viewId, accessToken],
+      () => viewId && mediaToken ? getStreamUrl(viewId, mediaToken) : null,
+      [viewId, mediaToken],
   );
 
   useEffect(() => {

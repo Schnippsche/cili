@@ -53,6 +53,15 @@ public class StreamService {
                 headers.getRange(), headers.getFirst(HttpHeaders.RANGE));
     }
 
+    /** Wirft, wenn die Resource fehlt oder der Benutzer sie nicht lesen darf. */
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasPermission(#resourceId, 'RESOURCE', 'READ')")
+    public void assertReadable(Long resourceId) {
+        if (!resourceRepository.existsById(resourceId)) {
+            throw new ResourceNotFoundException("Resource", resourceId);
+        }
+    }
+
     @Transactional(readOnly = true)
     public ResponseEntity<ResourceRegion> streamPublic(Long resourceId, HttpHeaders headers)
             throws IOException {

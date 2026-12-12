@@ -14,6 +14,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class JwtTokenProvider {
 
+    static final String CLAIM_TYPE = "typ";
+    static final String TYPE_MEDIA = "media";
+    static final String CLAIM_RESOURCE_ID = "rid";
+
     private final JwtConfig jwtConfig;
 
     public String generateAccessToken(CiliUserDetails userDetails) {
@@ -36,6 +40,47 @@ public class JwtTokenProvider {
                 .compact();
     }
 
+    /**
+     * Langlebiger Token für die URL eines &lt;video&gt;-Elements. Er authentifiziert nur Abrufe
+     * genau dieser Resource (siehe {@link JwtAuthenticationFilter}) — der Browser setzt bei
+     * jeder Range-Anfrage dieselbe URL ab, ein 15-Minuten-Access-Token liefe mitten im Film ab.
+     * Die Berechtigungsprüfung (@PreAuthorize) läuft weiterhin bei jeder Anfrage.
+     */
+    public String generateMediaToken(CiliUserDetails userDetails, long resourceId) {
+        long now = System.currentTimeMillis();
+        return Jwts.builder()
+                .subject(userDetails.getUsername())
+                .claim("userId", userDetails.getUserId())
+                .claim(CLAIM_TYPE, TYPE_MEDIA)
+                .claim(CLAIM_RESOURCE_ID, resourceId)
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + jwtConfig.getMediaTokenExpiry()))
+                .signWith(jwtConfig.getSecretKey())
+                .compact();
+    }
+
+    public long getMediaTokenExpiryMs() {
+        return jwtConfig.getMediaTokenExpiry();
+    }
+
+    /** Liefert die Claims eines gültigen Tokens, sonst {@code null}. */
+    public Claims parseValidClaims(String token) {
+        try {
+            return parseClaims(token);
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    public static boolean isMediaToken(Claims claims) {
+        return TYPE_MEDIA.equals(claims.get(CLAIM_TYPE, String.class));
+    }
+
+    public static Long mediaResourceId(Claims claims) {
+        Number rid = claims.get(CLAIM_RESOURCE_ID, Number.class);
+        return rid != null ? rid.longValue() : null;
+    }
+
     public String generateRefreshTokenRaw() {
         return UUID.randomUUID().toString();
     }
@@ -44,13 +89,13 @@ public class JwtTokenProvider {
         return parseClaims(token).getSubject();
     }
 
+    /**
+     * true für gültige, vollwertige Tokens. Media-Tokens zählen hier nicht — sie werden nur vom
+     * {@link JwtAuthenticationFilter} für die zugehörige Resource akzeptiert.
+     */
     public boolean isTokenValid(String token) {
-        try {
-            parseClaims(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
-        }
+        Claims claims = parseValidClaims(token);
+        return claims != null && !isMediaToken(claims);
     }
 
     private Claims parseClaims(String token) {

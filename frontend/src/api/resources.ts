@@ -38,8 +38,18 @@ export function getDownloadUrl(id: number): string {
   return `${BASE}/api/resources/${id}/download${tokenParam()}`;
 }
 
-export function getStreamUrl(id: number): string {
-  return `${BASE}/api/resources/${id}/stream${tokenParam()}`;
+/**
+ * Stream-URL mit ressourcengebundenem Media-Token (12 h gültig, siehe /media-token). Der Browser
+ * schickt für jede Range-Anfrage dieselbe URL — ein 15-Minuten-Access-Token liefe mitten im
+ * Video ab. Token über fetchMediaToken() bzw. den Hook useMediaToken() holen.
+ */
+export function getStreamUrl(id: number, mediaToken: string): string {
+  return `${BASE}/api/resources/${id}/stream?token=${encodeURIComponent(mediaToken)}`;
+}
+
+export async function fetchMediaToken(id: number): Promise<string> {
+  const {data} = await axiosClient.get<{ token: string }>(`/resources/${id}/media-token`);
+  return data.token;
 }
 
 export function getPreviewUrl(id: number): string {
@@ -96,8 +106,9 @@ export async function getSubtitleTracks(resourceId: number): Promise<SubtitleTra
   return data;
 }
 
-export function getSubtitleUrl(resourceId: number, trackId: number): string {
-  return `${BASE}/api/resources/${resourceId}/subtitles/${trackId}${tokenParam()}`;
+export function getSubtitleUrl(resourceId: number, trackId: number, mediaToken?: string): string {
+  const q = mediaToken ? `?token=${encodeURIComponent(mediaToken)}` : tokenParam();
+  return `${BASE}/api/resources/${resourceId}/subtitles/${trackId}${q}`;
 }
 
 export function getSubtitleDownloadUrl(resourceId: number, trackId: number, format: 'vtt' | 'srt' | 'txt'): string {
