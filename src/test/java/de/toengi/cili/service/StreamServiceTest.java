@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 class StreamServiceTest {
 
     static final long FILE_SIZE = 25L * 1024 * 1024;
-    static final long MAX_CHUNK = 10L * 1024 * 1024;
+    static final long MAX_CHUNK = StreamService.MAX_CHUNK;
 
     Path file;
     StreamService service;

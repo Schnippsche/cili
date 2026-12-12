@@ -24,7 +24,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StreamService {
 
-    private static final long MAX_CHUNK = 10 * 1024 * 1024L; // 10 MB per chunk for open-end ranges
+    // Max. Größe einer Antwort auf offene Ranges ("bytes=N-"). Klein halten: Browser hören bei
+    // vollem Puffer mitten in der Antwort auf zu lesen; ohne Proxy-Buffering (NPM) blockiert dann
+    // Tomcat und bricht nach connectionTimeout (20 s) ab → NS_ERROR_NET_PARTIAL_TRANSFER.
+    // 2 MB sind in wenigen Sekunden übertragen, bevor der Browser pausiert.
+    static final long MAX_CHUNK = 2 * 1024 * 1024L;
     public static final String BYTES = "bytes";
 
     private final ResourceRepository resourceRepository;
