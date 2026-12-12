@@ -53,7 +53,9 @@ public class ShareService {
         if (existing.isPresent()) {
             ShareToken t = existing.get();
             if (!isExpired(t)) return toDto(t);
+            // Flush erzwingen: Hibernate führt INSERTs sonst vor DELETEs aus -> uq_share_resource verletzt
             shareTokenRepository.delete(t);
+            shareTokenRepository.flush();
         }
         ShareToken token = ShareToken.builder()
                 .token(UUID.randomUUID().toString())
