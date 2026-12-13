@@ -67,8 +67,8 @@ export default function App() {
           <Route path="/collections" element={<ProtectedRoute><CollectionsPage/></ProtectedRoute>}/>
           <Route path="/collections/:id"
                  element={<ProtectedRoute><CollectionDetailPage/></ProtectedRoute>}/>
-          <Route path="/customers" element={<ProtectedRoute><CustomersPage/></ProtectedRoute>}/>
-          <Route path="/customers/:id" element={<ProtectedRoute><CustomerDetailPage/></ProtectedRoute>}/>
+          <Route path="/customers" element={<AdminRoute><CustomersPage/></AdminRoute>}/>
+          <Route path="/customers/:id" element={<AdminRoute><CustomerDetailPage/></AdminRoute>}/>
           <Route path="/help" element={<ProtectedRoute><HelpPage/></ProtectedRoute>}/>
           <Route path="/share/:token" element={<SharePage/>}/>
           <Route path="/share/collection/:token" element={<SharedCollectionPage/>}/>

@@ -44,6 +44,7 @@ class MailflowIntegrationTest {
 
     private User sponsorA;
     private String tokenA;
+    private String adminToken;
     private Customer customer;
 
     @BeforeEach
@@ -56,6 +57,10 @@ class MailflowIntegrationTest {
         sponsorA = userRepository.save(User.builder()
                 .username("sponsorA").email("sponsora@test.com").passwordHash("x").build());
         tokenA = jwtTokenProvider.generateAccessToken(new CiliUserDetails(sponsorA));
+        User admin = userRepository.save(User.builder()
+                .username("admin-test").email("admin-test@test.com").passwordHash("x")
+                .role(UserRole.ADMIN).build());
+        adminToken = jwtTokenProvider.generateAccessToken(new CiliUserDetails(admin));
 
         customer = customerRepository.save(Customer.builder()
                 .name("Anna Beispiel").email("anna-" + UUID.randomUUID() + "@example.com")
@@ -67,7 +72,7 @@ class MailflowIntegrationTest {
 
     @Test
     void listAvailable_returnsEmptyByDefault() throws Exception {
-        mockMvc.perform(get("/api/mailflows").header("Authorization", "Bearer " + tokenA))
+        mockMvc.perform(get("/api/mailflows").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$").isEmpty());
@@ -78,28 +83,31 @@ class MailflowIntegrationTest {
         String body = objectMapper.writeValueAsString(new StartReq("does-not-exist"));
 
         mockMvc.perform(post("/api/customers/{id}/mailflows", customer.getId())
-                        .header("Authorization", "Bearer " + tokenA)
+                        .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void startFlow_foreignSponsor_returns403() throws Exception {
-        User sponsorB = userRepository.save(User.builder()
-                .username("sponsorB").email("sponsorb@test.com").passwordHash("x").build());
-        String tokenB = jwtTokenProvider.generateAccessToken(new CiliUserDetails(sponsorB));
+    void nonAdmin_cannotUseMailflowEndpoints_evenForOwnCustomer() throws Exception {
+        // Mailflows hängen an der Kundenverwaltung und sind damit Admin-only
         String body = objectMapper.writeValueAsString(new StartReq("onboarding"));
 
+        mockMvc.perform(get("/api/mailflows").header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/customers/{id}/mailflows", customer.getId())
-                        .header("Authorization", "Bearer " + tokenB)
+                        .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/customers/{id}/mailflows", customer.getId())
+                        .header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void listInstances_noInstancesYet_returnsEmptyList() throws Exception {
         mockMvc.perform(get("/api/customers/{id}/mailflows", customer.getId())
-                        .header("Authorization", "Bearer " + tokenA))
+                        .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$").isEmpty());
@@ -123,11 +131,6 @@ class MailflowIntegrationTest {
 
     @Test
     void sendStepNow_asAdmin_ignoresScheduledDate() throws Exception {
-        User admin = userRepository.save(User.builder()
-                .username("admin-test").email("admin-test@test.com").passwordHash("x")
-                .role(UserRole.ADMIN).build());
-        String adminToken = jwtTokenProvider.generateAccessToken(new CiliUserDetails(admin));
-
         customer.setConsentGranted(false);
         customer.setConsentRevokedAt(LocalDateTime.now());
         customerRepository.save(customer);
@@ -162,7 +165,7 @@ class MailflowIntegrationTest {
 
         mockMvc.perform(delete("/api/customers/{customerId}/mailflows/{instanceId}",
                         customer.getId(), instance.getId())
-                        .header("Authorization", "Bearer " + tokenA))
+                        .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
 
         assertThat(instanceRepository.findById(instance.getId())).isEmpty();
@@ -181,7 +184,7 @@ class MailflowIntegrationTest {
 
         mockMvc.perform(delete("/api/customers/{customerId}/mailflows/{instanceId}",
                         customer.getId(), instance.getId())
-                        .header("Authorization", "Bearer " + tokenA))
+                        .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
 
         assertThat(instanceRepository.findById(instance.getId())).isEmpty();
@@ -189,10 +192,7 @@ class MailflowIntegrationTest {
     }
 
     @Test
-    void deleteInstance_foreignSponsor_returns403() throws Exception {
-        User sponsorB = userRepository.save(User.builder()
-                .username("sponsorC").email("sponsorc@test.com").passwordHash("x").build());
-        String tokenB = jwtTokenProvider.generateAccessToken(new CiliUserDetails(sponsorB));
+    void deleteInstance_nonAdmin_returns403EvenForOwnCustomer() throws Exception {
 
         var instance = instanceRepository.save(de.toengi.cili.model.entity.MailflowInstance.builder()
                 .customerId(customer.getId()).flowName("onboarding")
@@ -204,8 +204,9 @@ class MailflowIntegrationTest {
 
         mockMvc.perform(delete("/api/customers/{customerId}/mailflows/{instanceId}",
                         customer.getId(), instance.getId())
-                        .header("Authorization", "Bearer " + tokenB))
+                        .header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isForbidden());
+        assertThat(instanceRepository.findById(instance.getId())).isPresent();
     }
 
     @Test

@@ -53,6 +53,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/languages").permitAll()
                         // Admin-only
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        // Kundenverwaltung inkl. Mailflows nur für Admins
+                        // (Abmelde-Link liegt unter /api/public/** und bleibt öffentlich)
+                        .requestMatchers("/api/customers", "/api/customers/**", "/api/mailflows", "/api/mailflows/**").hasRole("ADMIN")
                         // Alle weiteren API-Endpunkte erfordern Authentifizierung.
                         // requestMatchers(String) verwendet Spring-MVC-Matching gegen den Servlet-Pfad
                         // (ohne Context-Path) — funktioniert korrekt mit und ohne server.servlet.context-path.

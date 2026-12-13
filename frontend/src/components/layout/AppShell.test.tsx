@@ -11,9 +11,12 @@ import AppShell from './AppShell';
 
 const mockUser = {id: 1, username: 'admin', displayName: 'Admin', role: 'ADMIN' as const};
 
-function renderShell(children: ReactNode = <div>Content</div>) {
+const mockRegularUser = {id: 2, username: 'user', displayName: 'User', role: 'USER' as const};
+
+function renderShell(children: ReactNode = <div>Content</div>,
+                     user: typeof mockUser | typeof mockRegularUser = mockUser) {
   const store = configureStore({reducer: {auth: authReducer, theme: themeReducer}});
-  store.dispatch(setCredentials({user: mockUser, accessToken: 'at', refreshToken: 'rt'}));
+  store.dispatch(setCredentials({user, accessToken: 'at', refreshToken: 'rt'}));
   const qc = new QueryClient();
   return render(
       <Provider store={store}><QueryClientProvider client={qc}><MemoryRouter>
@@ -42,6 +45,18 @@ describe('AppShell', () => {
   it('shows Admin link for ADMIN role', () => {
     renderShell();
     expect(screen.getByText('Administration')).toBeInTheDocument();
+  });
+
+  it('shows Kunden link for ADMIN role', () => {
+    renderShell();
+    expect(screen.getByText('Kunden')).toBeInTheDocument();
+  });
+
+  it('hides Kunden and Administration for non-admin users', () => {
+    renderShell(<div>Content</div>, mockRegularUser);
+    expect(screen.getByText('Startseite')).toBeInTheDocument();
+    expect(screen.queryByText('Kunden')).not.toBeInTheDocument();
+    expect(screen.queryByText('Administration')).not.toBeInTheDocument();
   });
 
   it('toggles sidebar on menu icon click without crashing', async () => {

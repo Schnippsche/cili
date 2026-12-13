@@ -94,12 +94,14 @@ export default function Sidebar({open, isMobile, onClose}: Readonly<Props>) {
                 {open && <ListItemText primary="Meine Sammlungen"/>}
               </ListItemButton>
             </Tooltip>
-            <Tooltip title={open ? '' : 'Kunden'} placement="right">
-              <ListItemButton component={NavLink as ElementType} to="/customers" {...navClick}>
-                <ListItemIcon sx={{minWidth: 40}}><ContactMailOutlinedIcon/></ListItemIcon>
-                {open && <ListItemText primary="Kunden"/>}
-              </ListItemButton>
-            </Tooltip>
+            {user?.role === 'ADMIN' && (
+                <Tooltip title={open ? '' : 'Kunden'} placement="right">
+                  <ListItemButton component={NavLink as ElementType} to="/customers" {...navClick}>
+                    <ListItemIcon sx={{minWidth: 40}}><ContactMailOutlinedIcon/></ListItemIcon>
+                    {open && <ListItemText primary="Kunden"/>}
+                  </ListItemButton>
+                </Tooltip>
+            )}
             {user?.role === 'ADMIN' && (
                 <>
                   <Divider sx={{my: 1}}/>
