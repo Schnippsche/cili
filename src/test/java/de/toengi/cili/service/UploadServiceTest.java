@@ -508,6 +508,38 @@ class UploadServiceTest {
                 .isEqualTo("video/ogg");
     }
 
+    @Test
+    void normalizeMimeType_mkvWithGenericOrMissingMime_correctedToMatroska() {
+        // Firefox/Safari/Android liefern für .mkv oft keinen Typ → Frontend sendet octet-stream.
+        // Ohne video/-MIME startet kein Video-Workflow und die MKV wird nie nach MP4 umgepackt.
+        assertThat(UploadService.normalizeMimeType("Film.MKV", "application/octet-stream"))
+                .isEqualTo("video/x-matroska");
+        assertThat(UploadService.normalizeMimeType("Film.mkv", ""))
+                .isEqualTo("video/x-matroska");
+        assertThat(UploadService.normalizeMimeType("Film.mkv", null))
+                .isEqualTo("video/x-matroska");
+    }
+
+    @Test
+    void normalizeMimeType_otherVideoContainersWithGenericMime_correctedByExtension() {
+        assertThat(UploadService.normalizeMimeType("a.avi", "application/octet-stream")).isEqualTo("video/x-msvideo");
+        assertThat(UploadService.normalizeMimeType("a.wmv", "application/octet-stream")).isEqualTo("video/x-ms-wmv");
+        assertThat(UploadService.normalizeMimeType("a.flv", "application/octet-stream")).isEqualTo("video/x-flv");
+        assertThat(UploadService.normalizeMimeType("a.m4v", "application/octet-stream")).isEqualTo("video/x-m4v");
+        assertThat(UploadService.normalizeMimeType("a.mov", "application/octet-stream")).isEqualTo("video/quicktime");
+        assertThat(UploadService.normalizeMimeType("a.mp4", "application/octet-stream")).isEqualTo("video/mp4");
+        assertThat(UploadService.normalizeMimeType("a.webm", "application/octet-stream")).isEqualTo("video/webm");
+    }
+
+    @Test
+    void normalizeMimeType_videoWithSpecificBrowserMime_keptUnchanged() {
+        // Liefert der Browser bereits einen konkreten Typ, wird er nicht überschrieben.
+        assertThat(UploadService.normalizeMimeType("Film.mkv", "video/x-matroska"))
+                .isEqualTo("video/x-matroska");
+        assertThat(UploadService.normalizeMimeType("Film.mkv", "video/webm"))
+                .isEqualTo("video/webm");
+    }
+
     // --- helper ---
 
     private UploadJob job(String id, Long userId, Long folderId, int chunksTotal, int chunkSize) {

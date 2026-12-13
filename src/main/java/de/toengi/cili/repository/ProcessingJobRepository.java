@@ -96,6 +96,9 @@ public interface ProcessingJobRepository extends JpaRepository<ProcessingJob, Lo
 
     boolean existsByTypeAndStatusIn(ProcessingJobType type, List<ProcessingJobStatus> statuses);
 
+    boolean existsByResourceIdAndTypeInAndStatusIn(
+        Long resourceId, List<ProcessingJobType> types, List<ProcessingJobStatus> statuses);
+
     boolean existsByTypeAndSourceAndStatusIn(
         ProcessingJobType type, String source, List<ProcessingJobStatus> statuses);
 

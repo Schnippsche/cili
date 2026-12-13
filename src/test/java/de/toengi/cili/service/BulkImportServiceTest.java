@@ -121,7 +121,7 @@ class BulkImportServiceTest {
     @Test
     void createImport_videoWithGenericMime_fallsBackToExtension() {
         // Browser melden für viele Video-Container (z.B. .mkv) oft "application/octet-stream" —
-        // normalizeMimeType() kennt nur Textformate, daher greift hier der Endungs-Fallback.
+        // normalizeMimeType() bzw. der Endungs-Fallback des BulkImportService erkennen die Endung.
         CreateBulkImportRequest req = new CreateBulkImportRequest(10L, "Kampagne", List.of(
                 new BulkImportEntry("video1.mkv", 5000L, "application/octet-stream", null)));
 

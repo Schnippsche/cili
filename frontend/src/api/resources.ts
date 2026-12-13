@@ -262,3 +262,14 @@ export async function getActiveTestimonialSummaryJobs(resourceId: number): Promi
   );
   return data;
 }
+
+export interface BulkReprocessResult {
+  queued: number;
+  skipped: number;
+}
+
+/** Admin: alle noch als MKV gespeicherten Videos zur Umwandlung nach MP4 einreihen. */
+export async function reprocessAllMkv(): Promise<BulkReprocessResult> {
+  const {data} = await axiosClient.post<BulkReprocessResult>('/admin/resources/reprocess-mkv');
+  return data;
+}

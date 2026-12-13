@@ -472,6 +472,30 @@ public class UploadService {
         if (lower.endsWith(".xml")) return "text/xml";
         if (lower.endsWith(".ogg") || lower.endsWith(".oga")) return "audio/ogg";
         if (lower.endsWith(".ogv")) return "video/ogg";
+        if (isGenericMimeType(mimeType)) {
+            int dot = lower.lastIndexOf('.');
+            String videoMime = dot >= 0 ? VIDEO_MIME_BY_EXTENSION.get(lower.substring(dot + 1)) : null;
+            if (videoMime != null) return videoMime;
+        }
         return mimeType;
+    }
+
+    /**
+     * Für Video-Container, die Browser oft ohne Typ melden (v. a. .mkv unter Firefox/Safari/Android).
+     * Ohne video/-MIME würde kein Video-Workflow starten — MKV bliebe MKV statt nach MP4 umgepackt.
+     * .ts bewusst nicht enthalten (Kollision mit TypeScript-Dateien).
+     */
+    private static final java.util.Map<String, String> VIDEO_MIME_BY_EXTENSION = java.util.Map.of(
+            "mkv", "video/x-matroska",
+            "avi", "video/x-msvideo",
+            "wmv", "video/x-ms-wmv",
+            "flv", "video/x-flv",
+            "m4v", "video/x-m4v",
+            "mov", "video/quicktime",
+            "mp4", "video/mp4",
+            "webm", "video/webm");
+
+    private static boolean isGenericMimeType(String mimeType) {
+        return mimeType == null || mimeType.isBlank() || "application/octet-stream".equalsIgnoreCase(mimeType);
     }
 }

@@ -25,6 +25,8 @@ public interface ResourceRepository extends JpaRepository<Resource, Long> {
 
     List<Resource> findByTestimonialIdOrderByCreatedAtAsc(Long testimonialId);
 
+    List<Resource> findByOriginalNameEndingWithIgnoreCase(String suffix);
+
     @Query("SELECT r FROM Resource r WHERE r.folderId IS NOT NULL")
     Page<Resource> findAllInFolders(Pageable pageable);
 
