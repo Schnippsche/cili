@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 
 // jsdom does not implement object URLs; components that preview File objects
 // (e.g. TestimonialForm) call these on mount. Array.prototype.forEach also
