@@ -19,6 +19,7 @@ import {
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
+import {isAxiosError} from 'axios';
 import {
   getActiveTranslationJobs,
   getSubtitleTracks,
@@ -144,11 +145,12 @@ export default function TranslationSection({
       };
       setActiveJob(placeholder);
       setActiveJobLang(targetLang);
-    } catch (err: any) {
-      if (err.response?.status === 409) {
+    } catch (err) {
+      if (isAxiosError<{message?: string}>(err) && err.response?.status === 409) {
         setOverwriteDialog({targetLang, sourceTrackId: sourceTrack.id});
       } else {
-        setError(err.response?.data?.message ?? 'Fehler beim Starten der Übersetzung.');
+        const message = isAxiosError<{message?: string}>(err) ? err.response?.data?.message : undefined;
+        setError(message ?? 'Fehler beim Starten der Übersetzung.');
       }
     }
   };

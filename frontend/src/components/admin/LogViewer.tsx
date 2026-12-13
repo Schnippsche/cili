@@ -102,7 +102,7 @@ export default function LogViewer() {
               {lines.map((line, i) => (
                   <Box
                       component="span"
-                      // eslint-disable-next-line react/no-array-index-key
+                      // Index als Key bewusst gewählt (Logzeilen haben keine eigene ID)
                       key={i}
                       sx={{display: 'block', color: lineColor(line)}}
                   >

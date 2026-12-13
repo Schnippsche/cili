@@ -15,6 +15,7 @@ import {
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
+import {isAxiosError} from 'axios';
 import {getActiveDocumentTranslationJobs, requestDocumentTranslation,} from '../../api/resources';
 import type {ProcessingJobDto} from '../../types/api';
 import {useLanguageOptions} from '../../hooks/useLanguageOptions';
@@ -104,8 +105,9 @@ export default function DocumentTranslationSection({
         createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       };
       setActiveJob(placeholder);
-    } catch (err: any) {
-      setError(err.response?.data?.message ?? 'Fehler beim Starten der Übersetzung.');
+    } catch (err) {
+      const message = isAxiosError<{message?: string}>(err) ? err.response?.data?.message : undefined;
+      setError(message ?? 'Fehler beim Starten der Übersetzung.');
     }
   };
 

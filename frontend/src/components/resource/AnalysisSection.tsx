@@ -55,7 +55,7 @@ export default function AnalysisSection({resourceId}: Readonly<Props>) {
 
   useEffect(() => {
     analyze.reset();
-  }, [resourceId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resourceId]); // bewusst nur bei Ressourcenwechsel zurücksetzen, analyze nicht als Abhängigkeit
 
   const analyzableTracks = tracks.filter(t => t.hasTextContent);
 

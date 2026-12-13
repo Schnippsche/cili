@@ -332,7 +332,7 @@ export default function TestimonialForm({open, initial, onSave, onClose}: Readon
     const urls = newFiles.map(f => URL.createObjectURL(f));
     setNewPreviews(urls);
     return () => urls.forEach(URL.revokeObjectURL);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // bewusst nur von newFiles abhängig
   }, [newFiles]);
 
   function validate(): boolean {

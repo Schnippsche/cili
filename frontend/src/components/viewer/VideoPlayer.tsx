@@ -61,8 +61,8 @@ export default function VideoPlayer({
     playerRef.current = player;
     player.ready(() => {
       if (subtitles.length > 0) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const trackList = player.textTracks() as any as TextTrack[];
+        // video.js' TextTrackList ist zur Laufzeit array-artig (length + Index), typisiert das aber nicht
+        const trackList = player.textTracks() as unknown as ArrayLike<TextTrack>;
         const firstTrack = Array.from(trackList).find(
             t => t.kind === 'subtitles' || t.kind === 'captions'
         );
