@@ -32,7 +32,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import ShareIcon from '@mui/icons-material/Share';
 import CollectionsBookmarkIcon from '@mui/icons-material/CollectionsBookmark';
 import CollectionShareDialog from '../components/collection/CollectionShareDialog';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate} from 'react-router';
 import AppShell from '../components/layout/AppShell';
 import {
   useCollections,

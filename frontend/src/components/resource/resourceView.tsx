@@ -6,7 +6,7 @@ import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import CodeOutlinedIcon from '@mui/icons-material/CodeOutlined';
 import AudioFileOutlinedIcon from '@mui/icons-material/AudioFileOutlined';
-import type {NavigateFunction} from 'react-router-dom';
+import type {NavigateFunction} from 'react-router';
 import {getDownloadUrl} from '../../api/resources';
 
 export const isVideo = (m: string) => m.startsWith('video/');

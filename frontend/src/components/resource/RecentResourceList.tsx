@@ -1,5 +1,5 @@
 import {Avatar, Box, List, ListItemButton, ListItemText, Typography} from '@mui/material';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate} from 'react-router';
 import type {RecentResourceDto} from '../../types/api';
 import {getThumbnailUrl} from '../../api/resources';
 import {useAuthenticatedUrl} from '../../hooks/useAuthenticatedUrl';

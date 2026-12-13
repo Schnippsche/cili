@@ -1,5 +1,5 @@
 import {lazy, type ReactNode, Suspense} from 'react';
-import {Navigate, Route, Routes} from 'react-router-dom';
+import {Navigate, Route, Routes} from 'react-router';
 import {useSelector} from 'react-redux';
 import {Box, CircularProgress} from '@mui/material';
 import type {RootState} from './store/store';

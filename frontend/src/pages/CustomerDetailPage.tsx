@@ -1,4 +1,4 @@
-import {useParams} from 'react-router-dom';
+import {useParams} from 'react-router';
 import {Alert, Box, Divider, Typography} from '@mui/material';
 import AppShell from '../components/layout/AppShell';
 import MailflowSection from '../components/customer/MailflowSection';

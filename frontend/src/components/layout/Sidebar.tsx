@@ -23,7 +23,7 @@ import CollectionsBookmarkIcon from '@mui/icons-material/CollectionsBookmark';
 import ContactMailOutlinedIcon from '@mui/icons-material/ContactMailOutlined';
 import MemoryOutlinedIcon from '@mui/icons-material/MemoryOutlined';
 import {type ElementType} from 'react';
-import {NavLink} from 'react-router-dom';
+import {NavLink} from 'react-router';
 import {useSelector} from 'react-redux';
 import type {RootState} from '../../store/store';
 import {useTestimonialsPermissions} from '../../hooks/useAcl';

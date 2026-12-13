@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
+import {useNavigate, useParams} from 'react-router';
 import {Box, Button, CircularProgress, IconButton, Tooltip, Typography} from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import SummarizeIcon from '@mui/icons-material/Summarize';

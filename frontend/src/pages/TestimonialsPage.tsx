@@ -4,7 +4,7 @@ import TestimonialList from '../components/testimonial/TestimonialList';
 import {useTestimonialsPermissions} from '../hooks/useAcl';
 import {useSelector} from 'react-redux';
 import type {RootState} from '../store/store';
-import {useSearchParams} from 'react-router-dom';
+import {useSearchParams} from 'react-router';
 
 export default function TestimonialsPage() {
   const user = useSelector((s: RootState) => s.auth.user);

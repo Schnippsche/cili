@@ -1,6 +1,6 @@
 import {useMemo} from 'react';
 import {Box, Button, CircularProgress, Container, Typography} from '@mui/material';
-import {useParams} from 'react-router-dom';
+import {useParams} from 'react-router';
 import {useQuery} from '@tanstack/react-query';
 import {getShareInfo, getShareSubtitleUrl, ShareExpiredError} from '../api/share';
 import {BASE} from '../api/base';

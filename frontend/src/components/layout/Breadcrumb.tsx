@@ -1,5 +1,5 @@
 import {Breadcrumbs, Link, Typography} from '@mui/material';
-import {Link as RouterLink} from 'react-router-dom';
+import {Link as RouterLink} from 'react-router';
 import type {BreadcrumbItemDto} from '../../types/api';
 import {type ElementType} from 'react';
 import {useIsMobile} from '../../hooks/useIsMobile';

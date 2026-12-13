@@ -19,7 +19,7 @@ import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import {useState} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 import {useMutation, useQuery} from '@tanstack/react-query';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate} from 'react-router';
 import {useAuth} from '../../hooks/useAuth';
 import {useVersion} from '../../hooks/useVersion';
 import {toggleTheme} from '../../store/themeSlice';

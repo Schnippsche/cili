@@ -1,6 +1,6 @@
 import {useCallback, useEffect} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate} from 'react-router';
 import {useQueryClient} from '@tanstack/react-query';
 import type {AppDispatch, RootState} from '../store/store';
 import {clearCredentials, setCredentials} from '../store/authSlice';

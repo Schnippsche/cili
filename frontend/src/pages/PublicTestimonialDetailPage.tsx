@@ -1,5 +1,5 @@
 import {Alert, Box, CircularProgress, Container, Typography} from '@mui/material';
-import {useParams, Link as RouterLink} from 'react-router-dom';
+import {useParams, Link as RouterLink} from 'react-router';
 import {useQuery} from '@tanstack/react-query';
 import {getPublicTestimonial} from '../api/publicTestimonials';
 import PublicTestimonialCard from '../components/testimonial/PublicTestimonialCard';

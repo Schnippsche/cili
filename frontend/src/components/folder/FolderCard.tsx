@@ -2,7 +2,7 @@ import {Card, CardActionArea, CardContent, IconButton, Tooltip, Typography} from
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import React, {type MouseEvent, useRef, useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate} from 'react-router';
 import type {FolderDto} from '../../types/api';
 
 interface Props {

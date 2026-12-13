@@ -17,7 +17,7 @@ import {
 } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import {useRef, useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate} from 'react-router';
 import type {ResourceDto} from '../../types/api';
 import {getDownloadUrl, getThumbnailUrl} from '../../api/resources';
 import {useDeleteResource, useMoveResource} from '../../hooks/useResources';

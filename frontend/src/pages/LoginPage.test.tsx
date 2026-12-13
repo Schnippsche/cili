@@ -1,7 +1,7 @@
 import {render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Provider} from 'react-redux';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter} from 'react-router';
 import {configureStore} from '@reduxjs/toolkit';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import authReducer from '../store/authSlice';
@@ -15,8 +15,7 @@ function renderLogin() {
   const store = configureStore({reducer: {auth: authReducer}});
   const qc = new QueryClient();
   return render(
-      <Provider store={store}><QueryClientProvider client={qc}><MemoryRouter
-          future={{v7_startTransition: true, v7_relativeSplatPath: true}}>
+      <Provider store={store}><QueryClientProvider client={qc}><MemoryRouter>
         <LoginPage/>
       </MemoryRouter></QueryClientProvider></Provider>
   );

@@ -1,6 +1,6 @@
 import {render, screen, waitFor} from '@testing-library/react';
 import {vi} from 'vitest';
-import {MemoryRouter, Route, Routes} from 'react-router-dom';
+import {MemoryRouter, Route, Routes} from 'react-router';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import PublicTestimonialDetailPage from './PublicTestimonialDetailPage';
 import * as publicTestimonialsApi from '../api/publicTestimonials';

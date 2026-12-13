@@ -32,7 +32,7 @@ import SearchBar from '../components/search/SearchBar';
 import AddToCollectionDialog from '../components/resource/AddToCollectionDialog';
 import BulkAddToCollectionDialog from '../components/resource/BulkAddToCollectionDialog';
 import {useSearch} from '../hooks/useSearch';
-import {useNavigate} from 'react-router-dom';
+import {useNavigate} from 'react-router';
 import type {SearchHitDto, TestimonialSearchHitDto} from '../types/api';
 import {getThumbnailUrl} from '../api/resources';
 import {useAuthenticatedUrl} from '../hooks/useAuthenticatedUrl';
