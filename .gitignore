@@ -40,6 +40,11 @@ build/
 .worktrees/
 frontend/node_modules/
 src/main/resources/static/assets/
+src/main/resources/static/index.html
+src/main/resources/static/sw.js
+src/main/resources/static/registerSW.js
+src/main/resources/static/manifest.webmanifest
+src/main/resources/static/workbox-*.js
 
 ### Build artifacts ###
 frontend/tsconfig.tsbuildinfo

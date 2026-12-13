@@ -26,7 +26,9 @@ spring:
     scheduling:
       pool:
         size: 4
-
+  mvc:
+    async:
+      request-timeout: 6h
 server:
   forward-headers-strategy: native   # X-Forwarded-For/-Proto von NPM übernehmen (echte Client-IP im Access-Log statt Proxy-IP)
   tomcat:
